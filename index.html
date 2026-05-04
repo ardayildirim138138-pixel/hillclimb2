@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Hill Climb: Yakup TV & BF5 Edition</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #87CEEB; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
+        canvas { display: block; }
+        
+        /* Modern UI Elements */
+        .glass-panel { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); border-radius: 12px; color: white; }
+        
+        #main-menu { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #1a2a6c, #111 80%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; opacity: 1; }
+        #main-menu h1 { font-size: 55px; color: #f39c12; text-shadow: 0 0 25px rgba(243, 156, 18, 0.8); margin-bottom: 25px; text-transform: uppercase; letter-spacing: 3px; text-align: center; }
+        
+        .menu-settings-box { background: rgba(255,255,255,0.05); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 30px; display: flex; gap: 30px; text-align: center; flex-wrap: wrap; justify-content: center; backdrop-filter: blur(5px); }
+        .setting-group { display: flex; flex-direction: column; gap: 10px; }
+        .setting-group label { font-size: 14px; font-weight: bold; color: #00ffcc; text-transform: uppercase; letter-spacing: 1px; }
+        .setting-group select { background: rgba(0,0,0,0.8); color: white; border: 2px solid #00ffcc; padding: 12px 15px; font-size: 16px; border-radius: 8px; cursor: pointer; outline: none; font-weight: bold; transition: all 0.3s; }
+        .setting-group select:hover { background: #00ffcc; color: black; }
+        
+        .menu-btn { background: linear-gradient(135deg, #f39c12, #d35400); border: none; color: white; padding: 15px 40px; font-size: 22px; font-weight: bold; border-radius: 10px; cursor: pointer; margin: 10px; transition: all 0.2s; width: 280px; text-transform: uppercase; box-shadow: 0 5px 15px rgba(211, 84, 0, 0.4); border: 1px solid rgba(255,255,255,0.2); }
+        .menu-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(211, 84, 0, 0.6); filter: brightness(1.1); }
+        .menu-btn:active { transform: translateY(1px); }
+
+        /* SETTINGS OVERLAY */
+        #settings-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 200; flex-direction: column; justify-content: center; align-items: center; }
+        .settings-panel { background: rgba(20,20,20,0.95); padding: 40px; border-radius: 20px; border: 2px solid #f39c12; width: 400px; max-width: 90%; color: white; box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
+        .settings-panel h2 { text-align: center; color: #f39c12; margin-top: 0; border-bottom: 1px solid #444; padding-bottom: 15px; margin-bottom: 25px; text-transform: uppercase; }
+        .vol-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-weight: bold; }
+        .vol-row input[type=range] { width: 60%; accent-color: #f39c12; }
+
+        /* In-Game UI */
+        #game-notification { position: absolute; top: -100px; left: 50%; transform: translateX(-50%); background: linear-gradient(to right, #e74c3c, #c0392b); color: white; padding: 15px 40px; border-radius: 0 0 20px 20px; font-weight: bold; font-size: 20px; letter-spacing: 1px; z-index: 60; transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 25px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2); border-top: none; white-space: nowrap; }
+
+        #top-left-ui { position: absolute; top: 20px; left: 20px; display: flex; flex-direction: column; gap: 12px; z-index: 10; }
+        
+        .action-btn { background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.3); color: white; border-radius: 8px; padding: 10px 15px; font-weight: bold; cursor: pointer; backdrop-filter: blur(5px); transition: background 0.2s; text-transform: uppercase; display: flex; align-items: center; gap: 8px; width: fit-content; }
+        .action-btn:hover { background: rgba(255,255,255,0.2); }
+
+        #ui-controls { padding: 12px 15px; font-size: 14px; letter-spacing: 1px; border-left: 4px solid #00ffcc; text-transform: uppercase; font-weight: bold; text-align: center; }
+        
+        #fuel-container { width: 250px; height: 28px; background: rgba(0,0,0,0.7); border: 2px solid #555; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); position: relative; }
+        #fuel-bar { height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); width: 100%; transition: width 0.1s, background 0.3s; }
+        #fuel-text { position: absolute; top: 0; left: 0; width: 100%; height: 100%; text-align: center; color: white; font-size: 15px; font-weight: bold; line-height: 28px; text-shadow: 1px 1px 3px #000; }
+
+        /* MERKEZİ COİN TASARIMI */
+        #coin-ui { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 50px; border-radius: 40px; font-weight: 900; font-size: 32px; z-index: 10; border: 3px solid rgba(255, 215, 0, 0.8); text-align: center; background: linear-gradient(135deg, rgba(20,20,20,0.95), rgba(0,0,0,0.9)); box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3), inset 0 0 15px rgba(255, 215, 0, 0.1); display: flex; flex-direction: column; align-items: center; letter-spacing: 2px; }
+        #coin-ui span { color: #ffd700; text-shadow: 0 0 15px rgba(255, 215, 0, 0.9); }
+        #high-score-text { font-size: 14px; color: #ddd; margin-top: 5px; font-weight: bold; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 5px; letter-spacing: 2px; text-transform: uppercase; width: 100%; }
+
+        #race-ui { display: none; position: absolute; top: 100px; right: 20px; padding: 15px 20px; border-radius: 12px; border-left: 4px solid #e74c3c; z-index: 10; font-weight: bold; min-width: 200px; }
+        .race-title { color: #ff6b6b; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px; margin-bottom: 12px; text-transform: uppercase; text-align: center; letter-spacing: 1px; }
+        .race-stat { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; color: #eee; }
+        .leader { color: #2ecc71; background: rgba(46, 204, 113, 0.2); padding: 5px; border-radius: 5px; }
+
+        /* Smartphone Premium UI */
+        #smartphone { position: absolute; bottom: 25px; right: 320px; width: 240px; height: 480px; background-color: #000; border: 8px solid #111; border-radius: 40px; box-shadow: 0 20px 40px rgba(0,0,0,0.8), inset 0 0 2px rgba(255,255,255,0.2), 0 0 0 2px #333; z-index: 10; overflow: hidden; color: white; display: flex; flex-direction: column; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        .phone-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d); z-index: 0; }
+        
+        .status-bar { display: flex; justify-content: space-between; padding: 8px 20px 0 20px; font-size: 11px; font-weight: bold; color: white; z-index: 5; position: relative; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .dynamic-island { width: 85px; height: 24px; background: #000; border-radius: 15px; position: absolute; left: 50%; transform: translateX(-50%); top: 5px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .cam-lens { width: 10px; height: 10px; background: #111; border-radius: 50%; border: 1px solid #222; box-shadow: inset 0 0 2px rgba(255,255,255,0.2); }
+        
+        .home-bar { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 100px; height: 4px; background: rgba(255,255,255,0.8); border-radius: 10px; z-index: 20; box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+
+        .app-screen { display: none; flex-direction: column; height: 100%; padding-top: 40px; position: relative; z-index: 2; animation: fadeSlideIn 0.2s ease-out; }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        #phone-home { display: flex; flex-wrap: wrap; padding: 45px 15px 15px 15px; gap: 18px; justify-content: flex-start; align-content: flex-start; }
+        .app-icon { width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; text-align: center; flex-direction: column; box-shadow: 0 4px 10px rgba(0,0,0,0.3); backdrop-filter: blur(10px); transition: transform 0.1s; border: 1px solid rgba(255,255,255,0.1); }
+        .app-icon:active { transform: scale(0.9); }
+        .app-icon span { font-size: 10px; margin-top: 8px; color: #fff; text-shadow: 1px 1px 2px #000; font-weight: 600; position: absolute; bottom: -18px; width: 100%; }
+        
+        .app-supotifay { background: linear-gradient(135deg, #1DB954, #128c3b); }
+        .app-maps { background: linear-gradient(135deg, #4285F4, #2a5cb8); }
+        .app-msgs { background: linear-gradient(135deg, #34C759, #248a3d); }
+        .app-weather { background: linear-gradient(135deg, #3498db, #2980b9); }
+
+        .app-inner-bg { background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(15px); height: 100%; border-radius: 0 0 32px 32px; }
+        .back-btn { background: none; border: none; color: #0A84FF; cursor: pointer; text-align: left; padding: 10px 15px; font-size: 15px; font-weight: bold; width: 100%; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px; }
+
+        .msg-item { background: rgba(255,255,255,0.05); padding: 12px; margin: 0 12px 12px 12px; border-radius: 12px; border-left: 3px solid #34C759; backdrop-filter: blur(5px); }
+        .msg-sender { font-size: 13px; font-weight: bold; color: #fff; margin-bottom: 5px; }
+        .msg-text { font-size: 12px; color: #ccc; line-height: 1.4; }
+
+        #map-container { width: 90%; height: 200px; background: #E5E3DF; position: relative; overflow: hidden; margin: 0 auto; border-radius: 16px; border: 2px solid rgba(255,255,255,0.1); }
+        .map-route { position: absolute; top: 50%; left: 0; width: 100%; height: 6px; background: rgba(74, 137, 243, 0.5); transform: translateY(-50%); }
+        .map-route-filled { position: absolute; top: 50%; left: 0; width: 0%; height: 6px; background: #4A89F3; transform: translateY(-50%); box-shadow: 0 0 5px #4A89F3; transition: width 0.1s; }
+        .map-car { position: absolute; top: 50%; left: 10%; width: 14px; height: 14px; background: #e74c3c; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid white; box-shadow: 0 0 8px rgba(0,0,0,0.8); z-index: 2; transition: left 0.1s; }
+        .map-bot { position: absolute; top: 50%; left: 10%; width: 14px; height: 14px; background: #f39c12; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid white; box-shadow: 0 0 8px rgba(0,0,0,0.8); z-index: 1; display: none; transition: left 0.1s; }
+        .map-dest { position: absolute; top: 50%; right: 5%; font-size: 20px; transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+
+        .supotifay-header { text-align: center; font-weight: 800; font-size: 16px; color: #1DB954; margin-bottom: 15px; letter-spacing: 1px; }
+        .album-art { width: 120px; height: 120px; background: linear-gradient(135deg, #333, #111); border-radius: 15px; margin: 0 auto 20px auto; display: flex; align-items: center; justify-content: center; font-size: 50px; box-shadow: 0 10px 20px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); }
+        .track-info { text-align: center; margin-bottom: 20px; padding: 0 15px; }
+        .track-name { font-size: 15px; font-weight: bold; margin-bottom: 5px; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .artist-name { font-size: 12px; color: #aaa; }
+        .player-controls { display: flex; justify-content: center; align-items: center; gap: 25px; margin-bottom: 20px; }
+        .player-controls button { background: none; border: none; color: white; font-size: 20px; cursor: pointer; transition: color 0.2s, transform 0.1s; }
+        .player-controls button:active { transform: scale(0.9); }
+        .player-controls .play-btn { font-size: 40px; color: #1DB954; }
+
+        /* Dashboard Gauges */
+        #dashboard { position: absolute; bottom: 25px; right: 25px; display: flex; gap: 25px; z-index: 10; }
+        .gauge { width: 110px; height: 110px; border-radius: 50%; position: relative; display: flex; justify-content: center; align-items: center; flex-direction: column; font-family: 'Courier New', Courier, monospace; }
+        .gauge::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 50%; border: 4px solid rgba(255,255,255,0.1); border-top-color: rgba(255,255,255,0.3); transform: rotate(-45deg); pointer-events: none; }
+        .gauge-title { font-size: 12px; color: #aaa; margin-bottom: -2px; z-index: 2; font-weight: bold; letter-spacing: 1px; }
+        .gauge-value { font-size: 26px; font-weight: bold; z-index: 2; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        .gauge-needle { position: absolute; bottom: 50%; left: 50%; width: 3px; height: 40px; background: #ff3333; transform-origin: bottom center; transform: rotate(-130deg); transition: transform 0.1s ease-out; border-radius: 2px; box-shadow: 2px 2px 5px rgba(0,0,0,0.5); z-index: 1; }
+        .gauge-center { position: absolute; width: 14px; height: 14px; background: #ddd; border-radius: 50%; z-index: 3; border: 2px solid #222; box-shadow: 0 0 5px rgba(0,0,0,0.5); }
+
+        /* Menus & Dialogs */
+        .overlay-menu { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 100; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        
+        #dialog-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 50; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 50px; }
+        #dialog-box { background: white; border-radius: 15px; padding: 25px; width: 600px; max-width: 90%; box-shadow: 0 15px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 15px; position: relative; border-bottom: 6px solid #1a4b8c; }
+        #dialog-speaker { font-weight: bold; color: #1a4b8c; font-size: 20px; border-bottom: 2px solid #eee; padding-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        #dialog-text { font-size: 18px; color: #333; min-height: 50px; line-height: 1.4; }
+        #dialog-choices { display: flex; flex-direction: column; gap: 10px; }
+        .choice-btn { background: #f8f9fa; border: 2px solid #dee2e6; padding: 12px 15px; border-radius: 8px; font-size: 16px; cursor: pointer; text-align: left; transition: all 0.2s; font-weight: bold; color: #495057; }
+        .choice-btn:hover { background: #e9ecef; border-color: #adb5bd; transform: translateX(5px); color: #212529; }
+        #ehliyet-view { display: none; position: absolute; top: -220px; left: 50%; transform: translateX(-50%); width: 250px; border-radius: 10px; box-shadow: 0 15px 30px rgba(0,0,0,0.6); border: 2px solid white; }
+
+        #fade-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; opacity: 0; z-index: 9999; transition: opacity 2s ease-in-out; }
+
+        #game-over-box { padding: 40px; border-radius: 20px; border: 2px solid rgba(255,255,255,0.2); max-width: 500px; background: linear-gradient(135deg, rgba(192, 57, 43, 0.9), rgba(142, 36, 26, 0.9)); box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+        #game-over-title { font-size: 45px; font-weight: bold; color: white; text-shadow: 2px 2px 5px rgba(0,0,0,0.5); margin-bottom: 10px; text-transform: uppercase; }
+        #game-over-desc { font-size: 20px; color: #eee; margin-bottom: 30px; display: block; }
+        .btn-group { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+
+<!-- MAIN MENU -->
+<div id="main-menu">
+    <h1>HILL CLIMB: YAKUP TV & BF5 EDITION</h1>
+    <div class="menu-settings-box">
+        <div class="setting-group">
+            <label>Araç Seçimi</label>
+            <select id="vehicle-select">
+                <option value="car">BF5 Linea</option>
+                <option value="yakup">Yakup TV Scooter</option>
+            </select>
+        </div>
+        <div class="setting-group">
+            <label>Hava Durumu</label>
+            <select id="weather-select">
+                <option value="clear">Güneşli (Normal)</option>
+                <option value="rain">Yağmurlu</option>
+                <option value="snow">Karlı</option>
+            </select>
+        </div>
+        <div class="setting-group">
+            <label>Oyun Modu</label>
+            <select id="mode-select">
+                <option value="freeride">Klasik</option>
+                <option value="race">Yarış</option>
+            </select>
+        </div>
+    </div>
+    <div class="btn-group">
+        <button class="menu-btn" onclick="startGame()">Motoru Çalıştır</button>
+        <button class="menu-btn" style="background: linear-gradient(135deg, #7f8c8d, #34495e);" onclick="toggleSettingsModal()">⚙️ Ayarlar</button>
+    </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-overlay">
+    <div class="settings-panel">
+        <h2>Ses Ayarları</h2>
+        <div class="vol-row"><span>Genel Ses </span> <input type="range" id="sfx-vol-slider" min="0" max="1" step="0.05" value="0.4"></div>
+        <div class="vol-row"><span>Müzik Sesi </span> <input type="range" id="bg-vol-slider" min="0" max="1" step="0.05" value="0.3"></div>
+        <button class="menu-btn" style="width:100%; margin:20px 0 0 0;" onclick="toggleSettingsModal()">KAPAT</button>
+    </div>
+</div>
+
+<!-- FADE OVERLAY -->
+<div id="fade-overlay"></div>
+
+<!-- IN-GAME UI -->
+<div id="game-notification">Bildirim Metni</div>
+
+<div id="top-left-ui">
+    <button id="pause-btn" class="action-btn" onclick="togglePauseMenu()">⏸ Duraklat</button>
+    <button id="music-toggle-btn" class="action-btn" onclick="toggleMainMusic()">🎵 Müzik: AÇIK</button>
+    <div id="ui-controls" class="glass-panel">Sağ / Sol Yön Tuşları: Gaz/Fren</div>
+    <div id="fuel-container" class="glass-panel">
+        <div id="fuel-bar"></div>
+        <div id="fuel-text">YAKIT</div>
+    </div>
+</div>
+
+<div id="coin-ui">
+    <div>🪙 <span id="coin-count">0</span></div>
+    <div id="high-score-text">Rekor: <span id="high-score-count">0</span></div>
+</div>
+
+<div id="race-ui" class="glass-panel">
+    <div class="race-title" id="race-finish-text">🏁 Bitiş: 23.000m</div>
+    <div class="race-stat">Sen: <span id="player-dist">0</span>m</div>
+    <div class="race-stat" style="color: #f39c12;"><span id="bot-name-ui">Rakip</span>: <span id="bot-dist">0</span>m</div>
+    <div class="race-stat leader" id="race-leader" style="margin-top: 12px; font-size: 13px; text-align: center; width: 100%;">Lider: Sen</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+    <div class="gauge glass-panel">
+        <div class="gauge-title">RPM</div>
+        <div class="gauge-value" id="rpm-val">0</div>
+        <div class="gauge-needle" id="rpm-needle"></div>
+        <div class="gauge-center"></div>
+    </div>
+    <div class="gauge glass-panel">
+        <div class="gauge-title">KM/H</div>
+        <div class="gauge-value" id="speed-val">0</div>
+        <div class="gauge-needle" id="speed-needle"></div>
+        <div class="gauge-center"></div>
+    </div>
+</div>
+
+<!-- SMARTPHONE -->
+<div id="smartphone">
+    <div class="phone-bg"></div>
+    <div class="status-bar">
+        <span>12:00</span>
+        <div class="dynamic-island"><div class="cam-lens"></div></div>
+        <span>📶 🔋100%</span>
+    </div>
+    
+    <div id="phone-home" class="app-screen" style="display: flex;">
+        <div class="app-icon app-supotifay" onclick="toggleApp('supotifay')">🎵<span>Müzik</span></div>
+        <div class="app-icon app-maps" onclick="toggleApp('maps')">🗺️<span>Harita</span></div>
+        <div class="app-icon app-msgs" onclick="toggleApp('msgs')">💬<span>Mesaj</span></div>
+        <div class="app-icon app-weather" onclick="toggleApp('weather')">🌤️<span>Hava</span></div>
+    </div>
+    
+    <div id="supotifay-app" class="app-screen app-inner-bg">
+        <button class="back-btn" onclick="toggleApp('home')">⬅ Ana Ekran</button>
+        <div class="supotifay-header">Supotifay Premium</div>
+        <div class="album-art">🚗</div>
+        <div class="track-info">
+            <div class="track-name" id="trackName">1.mp3</div>
+            <div class="artist-name" id="playlist-name">BF5 Playlist</div>
+        </div>
+        <div class="player-controls">
+            <button id="prevBtn">⏮</button>
+            <button id="playBtn" class="play-btn">▶</button>
+            <button id="nextBtn">⏭</button>
+        </div>
+    </div>
+    
+    <div id="msgs-app" class="app-screen app-inner-bg">
+        <button class="back-btn" onclick="toggleApp('home')">⬅ Ana Ekran</button>
+        <div style="text-align: center; font-weight: bold; margin-bottom: 15px; font-size: 16px; color: white;">Mesajlar</div>
+        <div id="msgs-container" style="overflow-y: auto; flex: 1; padding-bottom: 20px;"></div>
+    </div>
+    
+    <div id="maps-app" class="app-screen app-inner-bg">
+        <button class="back-btn" onclick="toggleApp('home')">⬅ Ana Ekran</button>
+        <div style="text-align: center; font-weight: bold; margin-bottom: 15px; color: white;">Navigasyon</div>
+        <div id="map-container">
+            <div class="map-route"></div>
+            <div class="map-route-filled" id="map-route-fill"></div>
+            <div class="map-bot" id="map-bot-icon"></div>
+            <div class="map-car" id="map-car-icon"></div>
+            <div class="map-dest">📍</div>
+        </div>
+        <div style="text-align: center; margin-top: 15px; font-size: 13px; color: #ccc;" id="map-location-text">Mevcut Konum: İstanbul</div>
+    </div>
+
+    <div id="weather-app" class="app-screen app-inner-bg">
+        <button class="back-btn" onclick="toggleApp('home')">⬅ Ana Ekran</button>
+        <div style="text-align: center; padding: 20px;">
+            <div style="font-size: 60px; margin-bottom: 10px;" id="weather-icon-ui">☀️</div>
+            <div style="font-size: 24px; font-weight: bold; color: white;" id="weather-temp-ui">24°C</div>
+            <div style="font-size: 16px; color: #ccc; margin-top: 5px;" id="weather-desc-ui">Güneşli</div>
+            <div style="margin-top: 30px; font-size: 12px; color: #888; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+                Bölgesel Hava Durumu Radarı Aktif.
+            </div>
+        </div>
+    </div>
+
+    <div class="home-bar"></div>
+</div>
+
+<!-- MENUS & DIALOGS -->
+<div id="pause-menu" class="overlay-menu">
+    <div class="glass-panel" style="padding: 40px; border-radius: 20px; text-align: center;">
+        <h2 style="font-size: 30px; margin-bottom: 30px; color: #f39c12; text-transform: uppercase;">Oyun Duraklatıldı</h2>
+        <div class="btn-group" style="flex-direction: column;">
+            <button class="menu-btn" style="width: 100%;" onclick="togglePauseMenu()">▶ Devam Et</button>
+            <button class="menu-btn" style="width: 100%; background: linear-gradient(135deg, #27ae60, #2ecc71);" onclick="restartGame()">🔄 Yeniden Başla</button>
+            <button class="menu-btn" style="width: 100%; background: linear-gradient(135deg, #8e44ad, #2980b9);" onclick="toggleSettingsModal()">⚙️ Ayarlar</button>
+            <button class="menu-btn" style="width: 100%; background: linear-gradient(135deg, #7f8c8d, #34495e);" onclick="goToMainMenu()">🏠 Ana Menüye Dön</button>
+        </div>
+    </div>
+</div>
+
+<div id="game-over" class="overlay-menu">
+    <div id="game-over-box">
+        <div id="game-over-title">KAZA YAPTIN!</div>
+        <span id="game-over-desc">Araba pert oldu.</span>
+        <div class="btn-group">
+            <button class="menu-btn" style="width: 180px; font-size: 16px; padding: 12px;" onclick="restartGame()">🔄 TEKRAR OYNA</button>
+            <button class="menu-btn" style="width: 180px; font-size: 16px; padding: 12px; background: linear-gradient(135deg, #7f8c8d, #34495e);" onclick="goToMainMenu()">🏠 ANA MENÜ</button>
+        </div>
+    </div>
+</div>
+
+<div id="dialog-overlay">
+    <div id="dialog-box">
+        <img id="ehliyet-view" src="ehliyet.png" alt="Ehliyet">
+        <div id="dialog-speaker">Polis Memuru</div>
+        <div id="dialog-text">...</div>
+        <div id="dialog-choices"></div>
+    </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+// --- AUDIO & SETTINGS ---
+const sfxCoin = new Audio('coinsesi.mp3');
+const sfxSiren = new Audio('siren.mp3');
+const engineSfx = new Audio('enginesound.mp3'); engineSfx.loop = true;
+const bgMusic = new Audio('anamuzik.mp3'); bgMusic.loop = true;
+
+const playlist = ['1.mp3', '2.mp3', '3.mp3', '4.mp3', '5.mp3'];
+let currentTrackIndex = 0;
+const audioPlayer = new Audio(playlist[currentTrackIndex]);
+
+let isBgMusicEnabled = true;
+let isSpotifyPlaying = false;
+
+document.getElementById('bg-vol-slider').addEventListener('input', e => { bgMusic.volume = e.target.value; });
+document.getElementById('sfx-vol-slider').addEventListener('input', e => { sfxCoin.volume = e.target.value; sfxSiren.volume = e.target.value; });
+
+bgMusic.volume = 0.3;
+audioPlayer.volume = 0.5;
+sfxCoin.volume = 0.4;
+sfxSiren.volume = 0.4;
+engineSfx.volume = 0.3;
+
+function toggleSettingsModal() {
+    let modal = document.getElementById('settings-overlay');
+    modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+}
+
+function toggleMainMusic() {
+    isBgMusicEnabled = !isBgMusicEnabled;
+    let btn = document.getElementById('music-toggle-btn');
+    if(isBgMusicEnabled) {
+        btn.innerText = "🎵 Müzik: AÇIK";
+        if(gameStarted && !isPaused && !isSpotifyPlaying) bgMusic.play();
+    } else {
+        btn.innerText = "🔇 Müzik: KAPALI";
+        bgMusic.pause();
+    }
+}
+
+function toggleSpotify() {
+    if (audioPlayer.paused) {
+        audioPlayer.play();
+        playBtn.innerText = "⏸";
+        isSpotifyPlaying = true;
+        bgMusic.pause(); 
+    } else {
+        audioPlayer.pause();
+        playBtn.innerText = "▶";
+        isSpotifyPlaying = false;
+        if(isBgMusicEnabled && gameStarted && !isPaused) bgMusic.play(); 
+    }
+}
+
+const trackNameUI = document.getElementById('trackName'); const playBtn = document.getElementById('playBtn');
+function updateTrackInfo() { trackNameUI.innerText = playlist[currentTrackIndex]; audioPlayer.src = playlist[currentTrackIndex]; if (isSpotifyPlaying) audioPlayer.play(); }
+playBtn.addEventListener('click', toggleSpotify);
+document.getElementById('nextBtn').addEventListener('click', () => { currentTrackIndex = (currentTrackIndex + 1) % playlist.length; updateTrackInfo(); });
+document.getElementById('prevBtn').addEventListener('click', () => { currentTrackIndex = (currentTrackIndex - 1 + playlist.length) % playlist.length; updateTrackInfo(); });
+
+// --- UTILS ---
+function updateCoins(amount) {
+    coinsCollected += amount; 
+    if(coinsCollected < 0) coinsCollected = 0;
+    document.getElementById('coin-count').innerText = coinsCollected;
+    if (coinsCollected > highScore) { 
+        highScore = coinsCollected; 
+        localStorage.setItem('asfaltHighScore', highScore); 
+        document.getElementById('high-score-count').innerText = highScore; 
+    }
+}
+
+function showInGameNotification(text) {
+    const notif = document.getElementById('game-notification');
+    notif.innerText = text; notif.style.top = '20px';
+    setTimeout(() => { notif.style.top = '-100px'; }, 3000); 
+}
+
+function toggleApp(app) {
+    document.querySelectorAll('.app-screen').forEach(el => el.style.display = 'none');
+    if(app === 'home') document.getElementById('phone-home').style.display = 'flex'; else document.getElementById(app + '-app').style.display = 'flex';
+}
+
+// --- STATE VARIABLES ---
+let gameStarted = false;
+let isPaused = false;
+let gameMode = 'freeride';
+let playerVehicle = 'car'; 
+let opponentVehicle = 'yakup'; 
+let raceFinished = false;
+let highScore = localStorage.getItem('asfaltHighScore') || 0;
+document.getElementById('high-score-count').innerText = highScore;
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas(); 
+
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'Escape' && gameStarted && !isCrashed && !raceFinished) togglePauseMenu(); });
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+// --- ASSETS ---
+const carImg = new Image(); carImg.src = 'car.png'; 
+const coinImg = new Image(); coinImg.src = 'coin.png';
+const polisCarImg = new Image(); polisCarImg.src = 'poliscar.png';
+const polisMenImg = new Image(); polisMenImg.src = 'polismen.png';
+const yakupImg = new Image(); yakupImg.src = 'yakuptv.png';
+
+// --- GAME OBJECTS & WORLD ---
+let isCrashed = false; 
+let isPausedForDialog = false;
+let particles = [];
+let weatherDrops = []; 
+let coinsCollected = 0;
+let fuel = 100;
+let currentZoom = 1.0;
+
+let weatherType = 'clear';
+let weatherIntensity = 1.0;
+let weatherFriction = 0.97;
+
+let coinsList = []; let signsList = []; let propsList = []; let clouds = []; let fuelList = [];
+let currentSpeedLimit = 90; let maxSpeedInZone = 0; let maxGeneratedX = 0; let lastFuelGenerationX = 0;
+
+const finishLineX = 23000; 
+const policeStation = { x: 12000, triggered: false };
+
+for(let i=0; i<20; i++) { clouds.push({ x: Math.random() * 50000, y: Math.random() * 200 + 50, size: Math.random() * 50 + 30, speed: Math.random() * 0.5 + 0.1 }); }
+
+// Sabitlenmiş Fizik (Takla İptal, Yokuş çıkılabilir düzeyde)
+let car = { x: window.innerWidth / 2, y: 0, vx: 0, vy: 0, angle: 0, vAngle: 0, speedLimit: 38, w: 400, h: 150, wheelRadius: 28, frontOffset: 122, backOffset: 114, suspensionRest: 15, stiffness: 0.15, damping: 0.85 };
+let wheelAngle = 0;
+let bot = { active: false, x: 0, y: 0, vx: 0, vy: 0, w: 120, h: 220, targetSpeed: 20 };
+
+// --- CORE FUNCTIONS ---
+function getTerrainY(x) {
+    let base = canvas.height - 250;
+    // Yumuşatılmış oynanabilir Hill Climb rampaları
+    let y = Math.sin(x / 1000) * 200 + Math.sin(x / 300) * 80 + Math.cos(x / 150) * 30;
+    if (x % 3000 > 2800) y -= Math.pow(Math.sin((x % 3000 - 2800) / 200 * Math.PI), 2) * 40; 
+    if (x % 4500 > 4200) y += Math.pow(Math.sin((x % 4500 - 4200) / 300 * Math.PI), 2) * 60;
+    let bridgeZone = Math.sin(x / 5000);
+    if (bridgeZone > 0.9) y = y * ((1 - bridgeZone) * 10);
+    return base + y;
+}
+
+function updatePhoneContent() {
+    const msgContainer = document.getElementById('msgs-container');
+    document.getElementById('playlist-name').innerText = "BF5 Playlist"; 
+
+    if (playerVehicle === 'yakup') {
+        msgContainer.innerHTML = `
+            <div class="msg-item"><div class="msg-sender">Vergi Dairesi Bşk.</div><div class="msg-text">Sayın Mükellef, 4. Dönem Geçici Vergi borcunuzun son ödeme tarihi geçmiş olup ivedilikle ödeme yapmanız rica olunur.</div></div>
+            <div class="msg-item"><div class="msg-sender">DerbederBerk</div><div class="msg-text">çekürüm çekürüm çekürüm</div></div>
+        `;
+    } else {
+        msgContainer.innerHTML = `
+            <div class="msg-item"><div class="msg-sender">Garanti BBVA</div><div class="msg-text">Sayın Batuhan, kredi kartınızın asgari ödeme tutarı 4.500 TL'dir.</div></div>
+            <div class="msg-item"><div class="msg-sender">BETSEZON</div><div class="msg-text">BATUHAN! %300 HOŞGELDİN BONUSU SENİ BEKLİYOR! GİRİŞ: betsezon.xyz</div></div>
+            <div class="msg-item"><div class="msg-sender">SLOTKRALI</div><div class="msg-text">Batuhan bey 50 Freespin hesabınıza tanımlandı. Büyük ikramiye için hemen çevir!</div></div>
+        `;
+    }
+}
+
+function updateWeatherUI() {
+    let icon = "☀️", temp = "24°C", desc = "Güneşli";
+    if (weatherType === 'rain') { icon = "🌧️"; temp = "14°C"; desc = "Yağmurlu"; }
+    else if (weatherType === 'snow') { icon = "❄️"; temp = "-2°C"; desc = "Karlı"; }
+    document.getElementById('weather-icon-ui').innerText = icon;
+    document.getElementById('weather-temp-ui').innerText = temp;
+    document.getElementById('weather-desc-ui').innerText = desc;
+}
+
+function startGame() {
+    playerVehicle = document.getElementById('vehicle-select').value;
+    weatherType = document.getElementById('weather-select').value;
+    gameMode = document.getElementById('mode-select').value;
+    opponentVehicle = (playerVehicle === 'car') ? 'yakup' : 'linea';
+    
+    document.getElementById('fuel-text').innerText = (playerVehicle === 'yakup') ? "BATARYA" : "YAKIT";
+    updateWeatherUI(); updatePhoneContent();
+
+    if (weatherType === 'rain') weatherFriction = 0.985; else if (weatherType === 'snow') weatherFriction = 0.96; else weatherFriction = 0.97;
+
+    document.getElementById('main-menu').style.display = 'none';
+    document.getElementById('game-over').style.display = 'none';
+    document.getElementById('pause-menu').style.display = 'none';
+    document.getElementById('fade-overlay').style.display = 'none';
+    
+    car.x = window.innerWidth / 2; car.vx = 0; car.vy = 0; car.angle = 0; car.vAngle = 0;
+    car.y = getTerrainY(car.x) - car.wheelRadius - car.suspensionRest;
+    wheelAngle = 0; 
+    
+    if (gameMode === 'race') {
+        bot.active = true; bot.x = car.x + 300; bot.y = getTerrainY(bot.x) - bot.h/2; bot.vx = 5; 
+        if(opponentVehicle === 'yakup') { bot.w = 120; bot.h = 220; } else { bot.w = 400; bot.h = 150; } 
+        document.getElementById('bot-name-ui').innerText = (opponentVehicle === 'yakup') ? "Yakup TV" : "Linea";
+        document.getElementById('race-ui').style.display = 'block'; document.getElementById('map-bot-icon').style.display = 'block';
+    } else {
+        bot.active = false; document.getElementById('race-ui').style.display = 'none'; document.getElementById('map-bot-icon').style.display = 'none';
+    }
+
+    coinsCollected = 0; document.getElementById('coin-count').innerText = coinsCollected;
+    fuel = 100; maxGeneratedX = car.x; lastFuelGenerationX = car.x;
+    coinsList = []; signsList = []; propsList = []; fuelList = []; particles = []; weatherDrops = [];
+    policeStation.triggered = false; currentSpeedLimit = 90; maxSpeedInZone = 0; raceFinished = false; isCrashed = false; isPaused = false;
+
+    if (playerVehicle === 'car') { engineSfx.currentTime = 0; engineSfx.play().catch(e=>{}); }
+    if (isBgMusicEnabled && !isSpotifyPlaying) { bgMusic.currentTime = 0; bgMusic.play().catch(e=>{}); }
+
+    generateWorldContinuously(car.x);
+    gameStarted = true; loop(); 
+}
+
+function restartGame() { 
+    if(!engineSfx.paused) engineSfx.pause();
+    bgMusic.pause();
+    startGame(); 
+}
+
+function goToMainMenu() {
+    gameStarted = false; isPaused = false;
+    document.getElementById('game-over').style.display = 'none'; document.getElementById('pause-menu').style.display = 'none';
+    let fade = document.getElementById('fade-overlay'); if(fade) fade.style.display = 'none';
+    document.getElementById('main-menu').style.display = 'flex';
+    document.getElementById('main-menu').style.opacity = '1';
+    
+    if (isSpotifyPlaying) { audioPlayer.pause(); playBtn.innerText = "▶"; isSpotifyPlaying = false; }
+    if (!sfxSiren.paused) sfxSiren.pause();
+    engineSfx.pause(); bgMusic.pause();
+}
+
+function togglePauseMenu() {
+    if (!gameStarted || isCrashed || raceFinished) return;
+    isPaused = !isPaused;
+    document.getElementById('pause-menu').style.display = isPaused ? 'flex' : 'none';
+    
+    if (isPaused) {
+        engineSfx.pause(); bgMusic.pause(); if(isSpotifyPlaying) audioPlayer.pause();
+    } else {
+        if(playerVehicle === 'car' && !isCrashed && !raceFinished) engineSfx.play();
+        if(isBgMusicEnabled && !isSpotifyPlaying) bgMusic.play();
+        if(isSpotifyPlaying) audioPlayer.play();
+        loop();
+    }
+}
+
+function triggerGameOver(reason) {
+    if(isCrashed || raceFinished) return;
+    isCrashed = true; 
+    engineSfx.pause(); bgMusic.pause();
+    
+    let title = "KAZA YAPTIN!";
+    let desc = (playerVehicle === 'yakup' ? "Scooter dağıldı" : "Araba pert oldu") + " dikkat et.";
+    
+    if(reason === 'fuel') {
+        title = playerVehicle === 'yakup' ? "ŞARJ BİTTİ!" : "YAKIT BİTTİ!";
+        desc = "Yolda kaldın, çekici yolda...";
+    } else {
+        for(let i=0; i<60; i++) {
+            particles.push({ x: car.x + (Math.random()-0.5)*car.w, y: car.y + (Math.random()-0.5)*car.h, vx: (Math.random()-0.5)*20 + car.vx*0.6, vy: (Math.random()-0.5)*20 - 5, life: 1.0, color: ['255,100,50', '50,50,50', '200,200,200', '255,200,50'][Math.floor(Math.random()*4)], size: Math.random() * 8 + 4 });
+        }
+    }
+    
+    document.getElementById('game-over-title').innerText = title;
+    document.getElementById('game-over-desc').innerText = desc;
+    document.getElementById('game-over-box').style.background = "linear-gradient(135deg, rgba(192, 57, 43, 0.9), rgba(142, 36, 26, 0.9))";
+    document.getElementById('game-over').style.display = 'flex'; 
+}
+
+function generateWorldContinuously(camX) {
+    while (maxGeneratedX < camX + 8000) {
+        if (Math.random() > 0.4) coinsList.push({ x: maxGeneratedX, y: getTerrainY(maxGeneratedX) - 50 - Math.random() * 80, collected: false });
+        if (Math.random() > 0.95) {
+            let types = ['speed', 'warning', 'info'];
+            let chosenType = types[Math.floor(Math.random() * types.length)];
+            let limit = chosenType === 'speed' ? [50, 70, 90, 120][Math.floor(Math.random()*4)] : null;
+            signsList.push({ x: maxGeneratedX, type: chosenType, limit: limit });
+        }
+        if (Math.random() > 0.7) propsList.push({ x: maxGeneratedX, type: Math.random() > 0.5 ? 'bush' : 'rock', size: Math.random() * 20 + 10 });
+        if (maxGeneratedX - lastFuelGenerationX > 4500 || Math.random() > 0.98) {
+            fuelList.push({ x: maxGeneratedX, y: getTerrainY(maxGeneratedX) - 40, collected: false });
+            lastFuelGenerationX = maxGeneratedX;
+        }
+        maxGeneratedX += 300;
+    }
+}
+
+function drawWheel(x, y, angle) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    ctx.beginPath(); ctx.arc(0, 0, car.wheelRadius, 0, Math.PI * 2); ctx.fillStyle = '#111'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, car.wheelRadius * 0.75, 0, Math.PI * 2); ctx.fillStyle = '#ccc'; ctx.fill();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 3;
+    for(let i=0; i<12; i++) { ctx.rotate((Math.PI * 2) / 12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(car.wheelRadius * 0.75, 0); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, car.wheelRadius * 0.2, 0, Math.PI * 2); ctx.fillStyle = '#900'; ctx.fill();
+    ctx.restore();
+}
+
+function finishRace(winner) {
+    if(raceFinished || isCrashed) return;
+    raceFinished = true; engineSfx.pause(); bgMusic.pause();
+    document.getElementById('game-over-title').innerText = "YARIŞ BİTTİ!";
+    let rakipStr = opponentVehicle === 'yakup' ? "Yakup TV" : "Linea";
+    if(winner === 'player') {
+        document.getElementById('game-over-desc').innerText = `Tebrikler ${rakipStr} tozunu yuttu!`;
+        document.getElementById('game-over-box').style.background = "linear-gradient(135deg, rgba(46, 204, 113, 0.95), rgba(39, 174, 96, 0.95))";
+    } else {
+        document.getElementById('game-over-desc').innerText = `Geçmiş olsun, ${rakipStr} seni madara etti!`;
+        document.getElementById('game-over-box').style.background = "linear-gradient(135deg, rgba(192, 57, 43, 0.95), rgba(142, 36, 26, 0.95))";
+    }
+    document.getElementById('game-over').style.display = 'flex';
+}
+
+function updateDashboard(speed) {
+    let kmh = Math.floor(speed * 6.5); document.getElementById('speed-val').innerText = kmh;
+    let speedDeg = -130 + (kmh * 1.5); if (speedDeg > 130) speedDeg = 130; document.getElementById('speed-needle').style.transform = `rotate(${speedDeg}deg)`;
+    let rpmBase = (kmh % 30) * 200 + 1000; if(kmh === 0) rpmBase = 800;
+    if(keys['ArrowRight'] && fuel > 0) rpmBase += 1500 + Math.random()*500;
+    let rpmDisp = Math.floor(rpmBase / 100) / 10; document.getElementById('rpm-val').innerText = rpmDisp.toFixed(1);
+    let rpmDeg = -130 + (rpmBase / 8000 * 260); if(rpmDeg > 130) rpmDeg = 130; document.getElementById('rpm-needle').style.transform = `rotate(${rpmDeg}deg)`;
+
+    if (playerVehicle === 'car' && gameStarted && !isPaused && !isCrashed && !raceFinished && !isPausedForDialog) {
+        let rate = 0.8 + (rpmBase / 8000) * 1.5; if(rate < 0.5) rate = 0.5; engineSfx.playbackRate = rate;
+    }
+}
+
+function showDialog(text, choices) {
+    const dialogTextEl = document.getElementById('dialog-text'); const dialogChoicesEl = document.getElementById('dialog-choices');
+    dialogTextEl.innerText = text; dialogChoicesEl.innerHTML = '';
+    choices.forEach(c => { let btn = document.createElement('button'); btn.className = 'choice-btn'; btn.innerText = c.text; btn.onclick = c.action; dialogChoicesEl.appendChild(btn); });
+}
+function payFine(amount, reason) { updateCoins(-amount); showInGameNotification(`Ceza: ${amount} Coin (${reason})`); }
+function startPoliceEvent() {
+    isPausedForDialog = true; keys['ArrowRight'] = false; keys['ArrowLeft'] = false; car.vx = 0; car.vy = 0; engineSfx.pause(); 
+    document.getElementById('dialog-overlay').style.display = 'flex';
+    showDialog("Merhaba.", [{ text: "Aleykümselam.", action: step2 }]);
+}
+function step2() { showDialog("Ehliyet görebilir miyim?", [{ text: "Buyurun komserim", action: step3 }]); }
+function step3() {
+    document.getElementById('ehliyet-view').style.display = 'block'; showDialog("*Polis ehliyeti inceliyor...*", []);
+    setTimeout(() => { document.getElementById('ehliyet-view').style.display = 'none'; evaluateFines(); }, 2500); 
+}
+function evaluateFines() {
+    let wasSpeeding = maxSpeedInZone > currentSpeedLimit; let loudMusic = isSpotifyPlaying && audioPlayer.volume > 0;
+    if (wasSpeeding && loudMusic) { payFine(150, "Hız Aşımı + Tesisat Gürültüsü"); showDialog("Hem hız yapmışsın hem o müzik ne öyle? Cezanı yazdım.", [{ text: "Öderiz tabi canım...", action: endPoliceEvent }]); } 
+    else if (wasSpeeding) { payFine(100, "Hız Sınırı Aşımı"); showDialog("Tabelaları görmüyor musun, çok hızlı girmişsin.", [{ text: "Dikkat ederim...", action: endPoliceEvent }]); } 
+    else if (loudMusic) { payFine(50, "Çevreyi Rahatsız Etme"); showDialog("O tesisatın sesi çok açılmış, çevreye rahatsızlıktan yazdım.", [{ text: "Kısarım hemen...", action: endPoliceEvent }]); } 
+    else { showDialog("Evraklar tam, kurallara uymuşsunuz. Hayırlı yolculuklar.", [{ text: "Kolay gelsin komserim.", action: endPoliceEvent }]); }
+}
+function endPoliceEvent() { document.getElementById('dialog-overlay').style.display = 'none'; isPausedForDialog = false; maxSpeedInZone = 0; if(playerVehicle === 'car' && !isCrashed) engineSfx.play(); }
+
+setInterval(() => {
+    const now = new Date();
+    document.querySelector('.status-bar span:first-child').innerText = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+}, 10000);
+
+function generateWeatherParticles() {
+    if (weatherType !== 'clear') {
+        for(let i=0; i<3 * weatherIntensity; i++) {
+            weatherDrops.push({ x: car.x + (Math.random() - 0.5) * canvas.width * 2, y: car.y - canvas.height, vy: weatherType === 'rain' ? 15 + Math.random()*10 : 3 + Math.random()*3, vx: weatherType === 'snow' ? (Math.random()-0.5)*3 : 1 });
+        }
+    }
+}
+
+// --- MAIN LOOP ---
+function loop() {
+    if (!gameStarted || isPaused) return;
+    
+    if (isCrashed || raceFinished) {
+        car.vx *= 0.95; car.vy += 0.5; car.y += car.vy;
+        let groundY = getTerrainY(car.x); if (car.y > groundY) { car.y = groundY; car.vy = 0; }
+        for (let i = particles.length - 1; i >= 0; i--) { let p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 0.015; if (p.life <= 0) particles.splice(i, 1); }
+        generateWeatherParticles(); renderGraphics(); requestAnimationFrame(loop); return; 
+    }
+    if (isPausedForDialog) { renderGraphics(); requestAnimationFrame(loop); return; }
+
+    generateWorldContinuously(Math.max(car.x, bot.x));
+    generateWeatherParticles();
+
+    // --- YAKIT / ŞARJ MEKANİĞİ VE İVME ---
+    if (keys['ArrowRight'] && fuel > 0) { car.vx += 0.4; fuel -= 0.05; } 
+    if (keys['ArrowLeft'] && fuel > 0) { car.vx -= 0.4; fuel -= 0.02; }
+    if (fuel > 0) fuel -= 0.015; 
+    
+    if (fuel <= 0) {
+        fuel = 0;
+        if(Math.abs(car.vx) < 0.5) triggerGameOver('fuel');
+    }
+    
+    document.getElementById('fuel-bar').style.width = fuel + '%';
+    if(fuel < 25) document.getElementById('fuel-bar').style.background = 'linear-gradient(90deg, #e74c3c, #c0392b)';
+    else if(fuel < 50) document.getElementById('fuel-bar').style.background = 'linear-gradient(90deg, #f1c40f, #f39c12)';
+    else document.getElementById('fuel-bar').style.background = 'linear-gradient(90deg, #2ecc71, #27ae60)';
+
+    car.vx *= weatherFriction; 
+    car.vx += Math.sin(car.angle) * 0.4; // Eğim çekimi biraz artırıldı
+    
+    let pLimit = playerVehicle === 'yakup' ? 25 : car.speedLimit;
+    if (car.vx > pLimit) car.vx = pLimit;
+    if (car.vx < -pLimit) car.vx = -pLimit;
+
+    car.x += car.vx;
+    wheelAngle += car.vx / car.wheelRadius;
+
+    let currentKmh = Math.floor(Math.abs(car.vx) * 6.5);
+    if(currentKmh > maxSpeedInZone) maxSpeedInZone = currentKmh;
+    
+    signsList.forEach(sign => { if (sign.type === 'speed' && Math.abs(car.x - sign.x) < 200) { currentSpeedLimit = sign.limit; maxSpeedInZone = currentKmh; } });
+
+    updateDashboard(Math.abs(car.vx));
+
+    let mapProgress = (car.x / finishLineX) * 100; if(mapProgress > 100) mapProgress = 100;
+    document.getElementById('map-car-icon').style.left = mapProgress + '%';
+    document.getElementById('map-route-fill').style.width = mapProgress + '%';
+    
+    let cityIndex = Math.floor(car.x / 30000); if(cityIndex > 3) cityIndex = 3;
+    const cities = ["İstanbul", "Ankara", "Bangkok", "Agra"];
+    document.getElementById('map-location-text').innerText = "Mevcut Konum: " + cities[cityIndex];
+
+    // --- HILL CLIMB PHYSICS (SABİTLENMİŞ - TAKLA YOK) ---
+    let cosA = Math.cos(car.angle); let sinA = Math.sin(car.angle);
+    let frontWorldX = car.x + (cosA * car.frontOffset); let backWorldX = car.x - (cosA * car.backOffset);
+    let frontTerrainY = getTerrainY(frontWorldX) - car.wheelRadius; let backTerrainY = getTerrainY(backWorldX) - car.wheelRadius;
+
+    let targetY = (frontTerrainY + backTerrainY) / 2 - car.suspensionRest;
+    let dx = frontWorldX - backWorldX; let dy = frontTerrainY - backTerrainY;
+    let targetAngle = Math.atan2(dy, dx);
+    let isGrounded = car.y >= targetY - 15; 
+
+    if (isGrounded) {
+        let compression = targetY - car.y;
+        car.vy += compression * car.stiffness * 1.5; 
+        car.vy *= car.damping;
+        
+        let angleDiff = targetAngle - car.angle;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2; while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        car.vAngle += angleDiff * car.stiffness * 0.4; 
+        car.vAngle *= car.damping;
+    } else {
+        // Havada sadece hafif burun kontrolü, tam tur dönme engellendi
+        car.vy += 0.5; 
+        car.vy *= 0.99; 
+        
+        if (keys['ArrowRight']) car.vAngle += 0.003; 
+        if (keys['ArrowLeft']) car.vAngle -= 0.003;  
+        car.vAngle *= 0.95;
+    }
+    car.y += car.vy; 
+    car.angle += car.vAngle;
+
+    let normAngle = car.angle % (Math.PI * 2);
+    if (normAngle > Math.PI) normAngle -= Math.PI * 2; if (normAngle < -Math.PI) normAngle += Math.PI * 2;
+    if (Math.abs(normAngle) > Math.PI * 0.65 && isGrounded) triggerGameOver('crash');
+
+    // --- BOT AI VE FİZİK ---
+    if (bot.active) {
+        bot.targetSpeed = opponentVehicle === 'yakup' ? 14 : 26; 
+        if (bot.vx < bot.targetSpeed) bot.vx += (opponentVehicle === 'yakup' ? 0.08 : 0.2); else bot.vx -= 0.1;
+        bot.vx *= weatherFriction; 
+        
+        let botDx = 10; 
+        let botDy = getTerrainY(bot.x + botDx) - getTerrainY(bot.x - botDx); 
+        let botSlopeAngle = Math.atan2(botDy, botDx * 2);
+        
+        let slopeEffect = Math.sin(botSlopeAngle) * (opponentVehicle === 'yakup' ? 0.15 : 0.4); 
+        bot.vx += slopeEffect;
+        
+        if (bot.vx < 4) bot.vx = 5; 
+        if (bot.vx > (opponentVehicle === 'yakup' ? 18 : 30)) bot.vx = (opponentVehicle === 'yakup' ? 18 : 30);
+        if (bot.vx < -1) bot.vx = -1; 
+        
+        bot.x += bot.vx;
+        
+        let targetBotY = getTerrainY(bot.x) - (opponentVehicle === 'yakup' ? 10 : 40); 
+        bot.y += (targetBotY - bot.y) * 0.3; 
+
+        let botMapProgress = (bot.x / finishLineX) * 100; if(botMapProgress > 100) botMapProgress = 100;
+        document.getElementById('map-bot-icon').style.left = botMapProgress + '%';
+        document.getElementById('player-dist').innerText = Math.floor(car.x); document.getElementById('bot-dist').innerText = Math.floor(bot.x);
+        
+        let liderStr = car.x > bot.x ? "Sen" : (opponentVehicle === 'yakup' ? "Yakup TV" : "Linea");
+        let liderCol = car.x > bot.x ? "#2ecc71" : "#f39c12";
+        document.getElementById('race-leader').innerHTML = `Lider: <span style="color:${liderCol}">${liderStr}</span>`;
+
+        if (car.x >= finishLineX) finishRace('player'); else if (bot.x >= finishLineX) finishRace('bot');
+    }
+
+    // Etkileşimler
+    coinsList.forEach(coin => {
+        if (!coin.collected && Math.abs(car.x - coin.x) < 80 && Math.abs(car.y - coin.y) < 80) {
+            coin.collected = true; updateCoins(10);
+            sfxCoin.currentTime = 0; sfxCoin.play().catch(e => {}); 
+        }
+    });
+
+    fuelList.forEach(f => {
+        if (!f.collected && Math.abs(car.x - f.x) < 80 && Math.abs(car.y - f.y) < 80) {
+            f.collected = true; fuel = Math.min(100, fuel + 45); showInGameNotification(playerVehicle === 'yakup' ? "BATARYA ŞARJ EDİLDİ!" : "YAKIT ALINDI!");
+        }
+    });
+
+    if (gameMode !== 'race' && !policeStation.triggered && car.x > policeStation.x - 300 && car.x < policeStation.x) {
+        policeStation.triggered = true; 
+        if (playerVehicle === 'yakup') {
+            sfxSiren.currentTime = 0; sfxSiren.play().catch(e=>{});
+            showInGameNotification("🚨 POLİS SENİ İYİ KARŞILAMADI ÇAKTIRMADAN DEVAM ET 🚨");
+        } else {
+            startPoliceEvent();
+        }
+    }
+
+    renderGraphics(); requestAnimationFrame(loop);
+}
+
+// --- RENDERING ---
+function renderGraphics() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let cameraX = car.x - canvas.width / 3; let cameraY = car.y - canvas.height / 1.5; 
+    let targetZoom = (car.y >= getTerrainY(car.x) - 150) ? 1.0 - (Math.abs(car.vx) / 40) * 0.2 : 0.7;
+    currentZoom += (targetZoom - currentZoom) * 0.05;
+
+    if(weatherType === 'rain') ctx.fillStyle = '#6c7a86'; else if(weatherType === 'snow') ctx.fillStyle = '#c5d5e4'; else ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = weatherType === 'clear' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(200, 200, 200, 0.9)';
+    clouds.forEach(cloud => {
+        cloud.x += cloud.speed; let drawX = (cloud.x - cameraX * 0.05); 
+        if(drawX > -200 && drawX < canvas.width + 200) {
+            ctx.beginPath(); ctx.arc(drawX, cloud.y, cloud.size, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(drawX + cloud.size*0.5, cloud.y - cloud.size*0.3, cloud.size*0.7, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(drawX - cloud.size*0.5, cloud.y - cloud.size*0.2, cloud.size*0.6, 0, Math.PI*2); ctx.fill();
+        }
+    });
+
+    ctx.fillStyle = weatherType === 'snow' ? '#a2b9bc' : '#7a9e9f'; ctx.beginPath(); ctx.moveTo(0, canvas.height);
+    for (let x = 0; x <= canvas.width + 100; x += 50) { let worldX = x + cameraX * 0.1; ctx.lineTo(x, canvas.height - 300 + Math.sin(worldX / 800) * 150); } ctx.lineTo(canvas.width, canvas.height); ctx.fill();
+    ctx.fillStyle = weatherType === 'snow' ? '#d1e0e3' : '#5C8A9E'; ctx.beginPath(); ctx.moveTo(0, canvas.height);
+    for (let x = 0; x <= canvas.width + 100; x += 50) { let worldX = x + cameraX * 0.3; ctx.lineTo(x, canvas.height - 200 + Math.sin(worldX / 400) * 100 + Math.cos(worldX / 200) * 50); } ctx.lineTo(canvas.width, canvas.height); ctx.fill();
+
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 1.5); ctx.scale(currentZoom, currentZoom); ctx.translate(-canvas.width / 2, -canvas.height / 1.5);
+    ctx.translate(-cameraX, -cameraY + 200);
+
+    let renderStartX = cameraX - 500; let renderEndX = cameraX + canvas.width / currentZoom + 500;
+
+    ctx.beginPath(); ctx.moveTo(renderStartX, getTerrainY(renderStartX) + 1000); for (let x = renderStartX; x < renderEndX; x += 50) { ctx.lineTo(x, getTerrainY(x) + 20); } ctx.lineTo(renderEndX, getTerrainY(renderEndX) + 1000);
+    ctx.fillStyle = weatherType === 'snow' ? '#8a8d8f' : '#5C4033'; ctx.fill(); 
+    ctx.beginPath(); ctx.moveTo(renderStartX, getTerrainY(renderStartX) + 1000); for (let x = renderStartX; x < renderEndX; x += 50) { ctx.lineTo(x, getTerrainY(x)); } ctx.lineTo(renderEndX, getTerrainY(renderEndX) + 1000);
+    ctx.fillStyle = weatherType === 'snow' ? '#eef2f5' : '#3a3e42'; ctx.fill(); 
+    ctx.strokeStyle = weatherType === 'snow' ? '#c8d1d3' : '#2c2e30'; ctx.lineWidth = 15; ctx.stroke(); 
+
+    ctx.beginPath(); for (let x = renderStartX; x < renderEndX; x += 40) { if(Math.floor(x / 40) % 2 === 0) { ctx.moveTo(x, getTerrainY(x) + 5); ctx.lineTo(x + 20, getTerrainY(x+20) + 5); } }
+    ctx.strokeStyle = weatherType === 'snow' ? '#ddd' : '#fff'; ctx.lineWidth = 4; ctx.stroke();
+
+    propsList.forEach(p => {
+        if(p.x > renderStartX && p.x < renderEndX) {
+            let py = getTerrainY(p.x);
+            if(p.type === 'bush') { ctx.fillStyle = weatherType === 'snow' ? '#698c69' : '#228B22'; ctx.beginPath(); ctx.arc(p.x, py - p.size/2, p.size, 0, Math.PI*2); ctx.fill(); } 
+            else if(p.type === 'rock') { ctx.fillStyle = weatherType === 'snow' ? '#b0b5b5' : '#696969'; ctx.beginPath(); ctx.arc(p.x, py - p.size/4, p.size, 0, Math.PI, true); ctx.fill(); }
+        }
+    });
+
+    signsList.forEach(s => {
+        if(s.x > renderStartX && s.x < renderEndX) {
+            let sy = getTerrainY(s.x) - 100; ctx.fillStyle = '#555'; ctx.fillRect(s.x - 5, sy, 10, 100); 
+            if (s.type === 'speed') { 
+                ctx.beginPath(); ctx.arc(s.x, sy, 25, 0, Math.PI*2); ctx.fillStyle = 'red'; ctx.fill(); ctx.beginPath(); ctx.arc(s.x, sy, 20, 0, Math.PI*2); ctx.fillStyle = 'white'; ctx.fill(); ctx.fillStyle = 'black'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.limit, s.x, sy); 
+            } else if (s.type === 'warning') { 
+                ctx.beginPath(); ctx.moveTo(s.x, sy - 25); ctx.lineTo(s.x + 25, sy + 20); ctx.lineTo(s.x - 25, sy + 20); ctx.closePath(); ctx.fillStyle = 'red'; ctx.fill(); ctx.beginPath(); ctx.moveTo(s.x, sy - 18); ctx.lineTo(s.x + 18, sy + 15); ctx.lineTo(s.x - 18, sy + 15); ctx.closePath(); ctx.fillStyle = 'yellow'; ctx.fill(); ctx.fillStyle = 'black'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText("!", s.x, sy + 5); 
+            } else if (s.type === 'info') { 
+                ctx.fillStyle = '#2980b9'; ctx.fillRect(s.x - 25, sy - 25, 50, 50); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(s.x - 22, sy - 22, 44, 44); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(s.x, sy - 10); ctx.lineTo(s.x + 10, sy + 5); ctx.lineTo(s.x + 4, sy + 5); ctx.lineTo(s.x + 4, sy + 15); ctx.lineTo(s.x - 4, sy + 15); ctx.lineTo(s.x - 4, sy + 5); ctx.lineTo(s.x - 10, sy + 5); ctx.closePath(); ctx.fill();
+            }
+        }
+    });
+
+    coinsList.forEach(c => { if (!c.collected && c.x > renderStartX && c.x < renderEndX) { if (coinImg.complete && coinImg.naturalWidth !== 0) { ctx.drawImage(coinImg, c.x - 20, c.y - 20, 40, 40); } else { ctx.beginPath(); ctx.arc(c.x, c.y, 15, 0, Math.PI*2); ctx.fillStyle = 'gold'; ctx.fill(); } } });
+    
+    let bobbing = Math.sin(Date.now() / 200) * 5;
+    fuelList.forEach(f => {
+        if (!f.collected && f.x > renderStartX && f.x < renderEndX) {
+            ctx.fillStyle = playerVehicle === 'yakup' ? '#3498db' : '#e74c3c'; ctx.fillRect(f.x - 15, f.y - 25 + bobbing, 30, 45);
+            ctx.fillStyle = '#222'; ctx.fillRect(f.x - 8, f.y - 30 + bobbing, 10, 5);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(playerVehicle === 'yakup' ? "ŞARJ" : "GAS", f.x, f.y + bobbing);
+        }
+    });
+
+    if(gameMode === 'freeride' && policeStation.x > renderStartX && policeStation.x < renderEndX) { let py = getTerrainY(policeStation.x); if(polisCarImg.complete && polisCarImg.naturalWidth !== 0) ctx.drawImage(polisCarImg, policeStation.x + 50, py - 90, 200, 100); if(polisMenImg.complete && polisMenImg.naturalWidth !== 0) ctx.drawImage(polisMenImg, policeStation.x, py - 110, 60, 110); }
+    if(gameMode === 'race' && finishLineX > renderStartX && finishLineX < renderEndX) {
+        let fY = getTerrainY(finishLineX); ctx.fillStyle = '#111'; ctx.fillRect(finishLineX, fY - 300, 10, 300);
+        for(let r=0; r<5; r++) { for(let c=0; c<12; c++) { ctx.fillStyle = (r+c)%2===0 ? '#fff' : '#000'; ctx.fillRect(finishLineX + 10 + c*15, fY - 300 + r*15, 15, 15); } }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) { let p = particles[i]; if(!isPausedForDialog && !isCrashed && !raceFinished && !isPaused) { p.x += p.vx; p.y += p.vy; p.life -= 0.02; } if (p.life <= 0) particles.splice(i, 1); else { ctx.fillStyle = `rgba(${p.color}, ${p.life})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.size || ((1 - p.life) * 15 + 5), 0, Math.PI * 2); ctx.fill(); } }
+
+    // --- RENDER BOT ---
+    if (bot.active && bot.x > renderStartX - 200 && bot.x < renderEndX + 200) {
+        // Linea Bot tekerlek sorununu çözen fiziksel çizim
+        let botDx = 10; 
+        let botDy = getTerrainY(bot.x + botDx) - getTerrainY(bot.x - botDx); 
+        let botSlopeAngle = Math.atan2(botDy, botDx * 2);
+        
+        let bCosA = Math.cos(botSlopeAngle); 
+        let bSinA = Math.sin(botSlopeAngle);
+        
+        if (opponentVehicle === 'yakup') {
+            ctx.save(); ctx.translate(bot.x, bot.y); ctx.rotate(botSlopeAngle);
+            if (yakupImg.complete && yakupImg.naturalWidth !== 0) ctx.drawImage(yakupImg, -bot.w/2, -bot.h/2 - 50, bot.w, bot.h); 
+            else { ctx.fillStyle = 'orange'; ctx.fillRect(-bot.w/2, -bot.h/2, bot.w, bot.h); }
+            ctx.restore();
+        } else {
+            let bFrontWorldX = bot.x + (bCosA * car.frontOffset); let bBackWorldX = bot.x - (bCosA * car.backOffset);
+            let bFrontTerrainY = getTerrainY(bFrontWorldX) - car.wheelRadius; let bBackTerrainY = getTerrainY(bBackWorldX) - car.wheelRadius;
+            let bFrontWheelY = Math.min(bFrontTerrainY, bot.y + bSinA * car.frontOffset + 30);
+            let bBackWheelY = Math.min(bBackTerrainY, bot.y - bSinA * car.backOffset + 30);
+
+            ctx.strokeStyle = '#333'; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.moveTo(bFrontWorldX, bFrontWheelY); ctx.lineTo(bot.x + bCosA * car.frontOffset - bSinA * 20, bot.y + bSinA * car.frontOffset + bCosA * 20); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(bBackWorldX, bBackWheelY); ctx.lineTo(bot.x - bCosA * car.backOffset - bSinA * 20, bot.y - bSinA * car.backOffset + bCosA * 20); ctx.stroke();
+            drawWheel(bFrontWorldX, bFrontWheelY, bot.x/28); drawWheel(bBackWorldX, bBackWheelY, bot.x/28);
+
+            ctx.save(); ctx.translate(bot.x, bot.y); ctx.rotate(botSlopeAngle);
+            if (carImg.complete && carImg.naturalWidth !== 0) ctx.drawImage(carImg, -bot.w/2, -bot.h/2 - 25, bot.w, bot.h); 
+            else { ctx.fillStyle = 'gray'; ctx.fillRect(-bot.w/2, -bot.h/2 - 25, bot.w, bot.h); }
+            ctx.restore();
+        }
+    }
+
+    // --- RENDER PLAYER ---
+    if (playerVehicle === 'car') {
+        let cosA = Math.cos(car.angle); let sinA = Math.sin(car.angle); let frontWorldX = car.x + (cosA * car.frontOffset); let backWorldX = car.x - (cosA * car.backOffset); let frontGroundY = getTerrainY(frontWorldX) - car.wheelRadius; let backGroundY = getTerrainY(backWorldX) - car.wheelRadius; let frontAttachY = car.y + sinA * car.frontOffset; let backAttachY = car.y - sinA * car.backOffset; let maxSuspension = 30; let frontWheelY = Math.min(frontGroundY, frontAttachY + maxSuspension); let backWheelY = Math.min(backGroundY, backAttachY + maxSuspension);
+        ctx.strokeStyle = '#333'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(frontWorldX, frontWheelY); ctx.lineTo(car.x + cosA * car.frontOffset - sinA * 20, car.y + sinA * car.frontOffset + cosA * 20); ctx.stroke(); ctx.beginPath(); ctx.moveTo(backWorldX, backWheelY); ctx.lineTo(car.x - cosA * car.backOffset - sinA * 20, car.y - sinA * car.backOffset + cosA * 20); ctx.stroke();
+        drawWheel(frontWorldX, frontWheelY, wheelAngle); drawWheel(backWorldX, backWheelY, wheelAngle);
+        ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.angle); if (carImg.complete && carImg.naturalWidth !== 0) ctx.drawImage(carImg, -car.w/2, -car.h/2 - 25, car.w, car.h); else { ctx.fillStyle = 'rgba(200, 50, 50, 0.9)'; ctx.fillRect(-car.w/2, -car.h/2 - 25, car.w, car.h); } ctx.restore(); 
+    } else {
+        ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.angle);
+        if (yakupImg.complete && yakupImg.naturalWidth !== 0) ctx.drawImage(yakupImg, -60, -160, 120, 220); else { ctx.fillStyle = 'orange'; ctx.fillRect(-60, -110, 120, 220); }
+        ctx.restore();
+    }
+
+    for(let i = weatherDrops.length - 1; i >= 0; i--) { let d = weatherDrops[i]; if(!isPausedForDialog && !isPaused) { d.y += d.vy; d.x += d.vx; } if (weatherType === 'rain') { ctx.fillStyle = 'rgba(150, 200, 255, 0.6)'; ctx.fillRect(d.x, d.y, 2, 20); } else if (weatherType === 'snow') { ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'; ctx.beginPath(); ctx.arc(d.x, d.y, 4, 0, Math.PI*2); ctx.fill(); } if (d.y > getTerrainY(d.x)) weatherDrops.splice(i, 1); }
+
+    ctx.restore(); 
+}
+</script>
+</body>
+</html>
